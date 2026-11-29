@@ -278,7 +278,22 @@
       const pctEl = document.getElementById('progress-pct');
       const barEl = document.getElementById('progress-bar');
 
-      // Track download progress bằng XHR riêng (không block Ruffle)
+      // Load game ngay bằng url — Ruffle tự fetch
+      player.ruffle().load({
+        url: game.path,
+        autoplay: 'on',
+        letterbox: 'on',
+        scale: 'showAll',
+        contextMenu: 'off',
+        unmuteOverlay: 'visible',
+        warnOnUnsupportedContent: false,
+      }).then(() => {
+        hideLoading();
+      }).catch(err => {
+        showError('Game failed to load: ' + (err && err.message ? err.message : err));
+      });
+
+      // XHR song song chỉ để hiển thị progress — không dùng response
       const xhr = new XMLHttpRequest();
       xhr.open('GET', game.path, true);
       xhr.onprogress = function(e) {
@@ -290,36 +305,7 @@
       };
       xhr.onload = function() {
         barEl.style.width = '100%';
-        pctEl.textContent = '100% — đang khởi động game...';
-        player.ruffle().load({
-          url: game.path,
-          autoplay: 'on',
-          letterbox: 'on',
-          scale: 'showAll',
-          contextMenu: 'off',
-          unmuteOverlay: 'visible',
-          warnOnUnsupportedContent: false,
-        }).then(() => {
-          hideLoading();
-        }).catch(err => {
-          showError('Game failed to load: ' + (err && err.message ? err.message : err));
-        });
-      };
-      xhr.onerror = function() {
-        // XHR fail → thử load trực tiếp bằng URL
-        player.ruffle().load({
-          url: game.path,
-          autoplay: 'on',
-          letterbox: 'on',
-          scale: 'showAll',
-          contextMenu: 'off',
-          unmuteOverlay: 'visible',
-          warnOnUnsupportedContent: false,
-        }).then(() => {
-          hideLoading();
-        }).catch(err => {
-          showError('Game failed to load: ' + (err && err.message ? err.message : err));
-        });
+        pctEl.textContent = 'Đã tải xong, đang khởi động...';
       };
       xhr.send();
 
