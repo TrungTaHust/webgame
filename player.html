@@ -193,7 +193,20 @@
 <script>
   window.RufflePlayer = window.RufflePlayer || {};
 </script>
-<script src="ruffle/ruffle.js"></script>
+<!-- Ruffle: thử CDN trước (GitHub Pages), fallback về self-hosted (local) -->
+<script>
+(function() {
+  var cdn = document.createElement('script');
+  cdn.src = 'https://unpkg.com/@ruffle-rs/ruffle';
+  cdn.onerror = function() {
+    // CDN fail → load local
+    var local = document.createElement('script');
+    local.src = 'ruffle/ruffle.js';
+    document.head.appendChild(local);
+  };
+  document.head.appendChild(cdn);
+})();
+</script>
 <script>
 (function() {
   'use strict';
@@ -228,7 +241,31 @@
   document.getElementById('game-title').textContent = game.title;
   document.getElementById('load-status').textContent = 'Loading ' + game.title + '...';
 
+  // Chờ window.RufflePlayer.newest() có sẵn (CDN load async)
+  function waitForRuffle() {
+    return new Promise((resolve, reject) => {
+      let attempts = 0;
+      const check = setInterval(() => {
+        attempts++;
+        if (window.RufflePlayer && typeof window.RufflePlayer.newest === 'function') {
+          clearInterval(check);
+          resolve();
+        } else if (attempts > 100) { // 10 giây
+          clearInterval(check);
+          reject(new Error('Ruffle emulator failed to load. Check your internet connection and reload.'));
+        }
+      }, 100);
+    });
+  }
+
   window.addEventListener('DOMContentLoaded', async () => {
+    // Chờ Ruffle load (CDN hoặc local đều cần thời gian)
+    try {
+      await waitForRuffle();
+    } catch(e) {
+      showError(e.message);
+      return;
+    }
     try {
       const ruffle = window.RufflePlayer.newest();
       const player = ruffle.createPlayer();
