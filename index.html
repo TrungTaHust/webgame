@@ -266,7 +266,30 @@
     .g-sketch { --accent: #e0e0e0; --glow: rgba(224,224,224,0.2); --bg: linear-gradient(135deg,#141414,#2a2a2a); }
     .g-kitten { --accent: #f48fb1; --glow: rgba(244,143,177,0.2); --bg: linear-gradient(135deg,#2a001a,#4a0030); }
 
-    footer {
+    /* Colors — mod games */
+    .g-mod-ebf2   { --accent: #ff6b6b; --glow: rgba(255,107,107,0.25); --bg: linear-gradient(135deg,#2a0010,#4a0025); }
+    .g-mod-bullet { --accent: #69ff47; --glow: rgba(105,255,71,0.25);  --bg: linear-gradient(135deg,#001a00,#0a3a00); }
+
+    /* Mod badge */
+    .mod-badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: rgba(255,107,107,0.2);
+      color: #ff6b6b;
+      border: 1px solid rgba(255,107,107,0.35);
+      letter-spacing: 1px;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+
+    .g-mod-bullet .mod-badge {
+      background: rgba(105,255,71,0.15);
+      color: #69ff47;
+      border-color: rgba(105,255,71,0.3);
+    }
       position: relative;
       z-index: 1;
       text-align: center;
@@ -308,16 +331,6 @@
         <div class="card-sub">by Matt Roszak</div>
         <div class="card-tags"><span class="tag">RPG</span><span class="tag">Turn-based</span></div>
         <div class="play-btn">▶ Play Now</div>
-      </div>
-    </a>
-
-    <a class="card g-ebf2" href="player.html?game=ebf2mod&title=Epic+Battle+Fantasy+2+%28Mod%29" style="--accent:#ff6b6b;--glow:rgba(255,107,107,0.25);--bg:linear-gradient(135deg,#2a0010,#4a0025)">
-      <div class="card-thumb">⚡<span class="card-num">2</span></div>
-      <div class="card-body">
-        <div class="card-title">Epic Battle Fantasy 2 <span style="color:#ff6b6b;font-size:0.75rem;margin-left:4px">MOD</span></div>
-        <div class="card-sub">by Matt Roszak · modded</div>
-        <div class="card-tags"><span class="tag">RPG</span><span class="tag">All upgrades</span><span class="tag" style="color:#ff6b6b;border-color:rgba(255,107,107,0.3)">Hacked</span></div>
-        <div class="play-btn">▶ Play Mod</div>
       </div>
     </a>
 
@@ -428,6 +441,42 @@
         <div class="card-title-sm">The Kitten Game</div>
         <div class="card-sub">Idle / Clicker</div>
         <div class="play-btn">▶ Play</div>
+      </div>
+    </a>
+
+  </div>
+</div>
+
+<!-- ═══ MODS ═══ -->
+<div class="section">
+  <div class="section-title"><span>◆</span> Mods — Hacked Versions</div>
+  <div class="grid-small">
+
+    <a class="card g-mod-ebf2" href="player.html?game=ebf2mod&title=Epic+Battle+Fantasy+2+%28Mod%29">
+      <div class="card-thumb-sm">⚡</div>
+      <div class="card-body">
+        <div class="card-title-sm">Epic Battle Fantasy 2 <span class="mod-badge">MOD</span></div>
+        <div class="card-sub">All bonuses + all skills on upgrade</div>
+        <div class="card-tags">
+          <span class="tag">RPG</span>
+          <span class="tag">All upgrades</span>
+          <span class="tag">All skills</span>
+        </div>
+        <div class="play-btn">▶ Play Mod</div>
+      </div>
+    </a>
+
+    <a class="card g-mod-bullet" href="player.html?game=bulletmod&title=Bullet+Heaven+%28Mod%29">
+      <div class="card-thumb-sm">🛡️</div>
+      <div class="card-body">
+        <div class="card-title-sm">Bullet Heaven <span class="mod-badge">MOD</span></div>
+        <div class="card-sub">J: toggle shield · K: toggle sword</div>
+        <div class="card-tags">
+          <span class="tag">Shooter</span>
+          <span class="tag">Toggle shield</span>
+          <span class="tag">Toggle sword</span>
+        </div>
+        <div class="play-btn">▶ Play Mod</div>
       </div>
     </a>
 
