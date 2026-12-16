@@ -234,14 +234,16 @@ D:\SteamLibrary\steamapps\common\
 --------------------------------------------------------------------------------
 VIỆC CÒN LẠI (theo ưu tiên)
 --------------------------------------------------------------------------------
-1. editor.html — hiển thị tên item/equip/spell chưa hoàn chỉnh
-   Cần: sau khi load gamedata.json, cập nhật buildArrayGrid() để dùng tên
-   thay vì "Item 0", "Equip 1"... Đã có GAMEDATA và getNames() trong editor.html
-   nhưng buildArrayGrid() chưa được cập nhật để dùng tên
+1. editor.html — hiển thị tên: ĐÃ XONG
+   - gamedata.json giờ build bằng build_gamedata.ps1: parse đúng thứ tự ALL_*
+     (concat các list biến) thay vì thứ tự khai báo → index tên khớp 100% save
+   - Đã verify độ dài khớp save: EBF4 126/199/174, EBF5 174/245/194
+   - Lưu ý deploy: run e74dd9b từng fail → Pages đứng bản cũ gây triệu chứng
+     "Item 0"; commit d8d1fd8 deploy success đã fix. Nếu tương tự xảy ra, kiểm tra
+     Actions runs trước khi kết luận code lỗi.
+   - Đã xóa game/EBF Collection.swf khỏi repo (không dùng) để giảm artifact size.
 
-2. EBF Collection.swf (AIR) — chưa patch, thấp ưu tiên
-   Lỗi: NativeApplication, HTMLLoader (tương tự EBF4/5)
-   Cách fix: tương tự patch EBF4 (export source, stub AIR class)
+2. EBF Collection.swf (AIR) — đã remove khỏi repo, bỏ mục tiêu patch này
 
 3. Có thể thêm mod cho EBF3/4/5 tương tự EBF2 nếu cần
 ================================================================================
