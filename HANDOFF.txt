@@ -246,4 +246,10 @@ VIỆC CÒN LẠI (theo ưu tiên)
 2. EBF Collection.swf (AIR) — đã remove khỏi repo, bỏ mục tiêu patch này
 
 3. Có thể thêm mod cho EBF3/4/5 tương tự EBF2 nếu cần
+
+4. editor.html đã viết lại sạch hoàn chỉnh (commit 96dfd3f) sau khi phát hiện file cũ
+   bị lỗi cấu trúc: đuôi script cũ sót sau </html> (2 thẻ </script>, ~34.6KB) khiến
+   trang hiển thị code thô khi chưa upload file. Bản sạch là 23.2KB, đúng 1 cặp thẻ
+   script/body/html. Nếu live vẫn trả về bản lỗi, vào tab Actions bấm "Run workflow"
+   deploy lại rồi Ctrl+F5.
 ================================================================================
