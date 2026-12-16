@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Save Editor | Epic Battle Fantasy</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:#0d0d1a;color:#e0e0e0;font-family:'Segoe UI',sans-serif;min-height:100vh}
+
+    /* Header */
+    .topbar{display:flex;align-items:center;gap:14px;padding:10px 18px;background:rgba(255,255,255,0.03);border-bottom:1px solid rgba(255,255,255,0.07)}
+    .topbar a{color:#ffd700;text-decoration:none;font-size:.9rem;font-weight:600;padding:6px 12px;border-radius:6px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.2)}
+    .topbar h1{font-size:1rem;font-weight:600;color:#ccc}
+    .topbar .badge{margin-left:auto;font-size:.7rem;padding:3px 10px;border-radius:12px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.25);color:#ff6b6b}
+
+    /* Layout */
+    .wrap{max-width:1000px;margin:0 auto;padding:28px 20px 60px}
+
+    /* Drop zone */
+    .dropzone{border:2px dashed rgba(255,215,0,.25);border-radius:14px;padding:40px;text-align:center;cursor:pointer;transition:.2s;background:rgba(255,215,0,.03);position:relative}
+    .dropzone:hover,.dropzone.over{border-color:#ffd700;background:rgba(255,215,0,.07)}
+    .dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .dropzone .dz-icon{font-size:2.5rem;margin-bottom:10px}
+    .dropzone p{color:#888;font-size:.9rem}
+    .dropzone p span{color:#ffd700;font-weight:600}
+
+    /* Game selector */
+    .game-tabs{display:flex;gap:8px;margin:24px 0 20px}
+    .tab-btn{padding:8px 20px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#888;font-weight:600;font-size:.85rem;cursor:pointer;transition:.2s}
+    .tab-btn.active{background:rgba(255,215,0,.15);border-color:rgba(255,215,0,.35);color:#ffd700}
+
+    /* Section */
+    .section{background:linear-gradient(145deg,#131328,#111126);border:1px solid rgba(255,255,255,.07);border-radius:14px;margin-bottom:16px;overflow:hidden}
+    .section-head{display:flex;align-items:center;gap:10px;padding:14px 18px;cursor:pointer;user-select:none;border-bottom:1px solid rgba(255,255,255,.05)}
+    .section-head h2{font-size:.85rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#aaa}
+    .section-head .arrow{margin-left:auto;color:#555;font-size:.75rem;transition:.2s}
+    .section-head.open .arrow{transform:rotate(90deg);color:#ffd700}
+    .section-body{padding:18px;display:none}
+    .section-body.show{display:block}
+
+    /* Grid of fields */
+    .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .field{display:flex;flex-direction:column;gap:4px}
+    .field label{font-size:.7rem;color:#666;text-transform:uppercase;letter-spacing:.5px}
+    .field input,.field select{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:7px;padding:7px 10px;color:#e0e0e0;font-size:.85rem;outline:none;transition:.2s;width:100%}
+    .field input:focus,.field select:focus{border-color:rgba(255,215,0,.4);background:rgba(255,215,0,.05)}
+    .field.full{grid-column:1/-1}
+
+    /* Player cards */
+    .player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+    .player-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:14px}
+    .player-card h3{font-size:.8rem;font-weight:700;color:#ffd700;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px}
+    .player-card .fields{grid-template-columns:1fr 1fr}
+
+    /* Buttons */
+    .actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+    .btn{padding:10px 22px;border-radius:9px;border:none;font-weight:700;font-size:.85rem;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:7px}
+    .btn-save{background:linear-gradient(135deg,#ffd700,#ff8c00);color:#000}
+    .btn-save:hover{opacity:.85}
+    .btn-reset{background:rgba(255,255,255,.07);color:#aaa;border:1px solid rgba(255,255,255,.1)}
+    .btn-reset:hover{background:rgba(255,255,255,.12)}
+    .btn-maxall{background:rgba(105,240,174,.12);color:#69f0ae;border:1px solid rgba(105,240,174,.2)}
+    .btn-maxall:hover{background:rgba(105,240,174,.2)}
+
+    /* Status */
+    #status{margin-top:14px;font-size:.8rem;padding:10px 14px;border-radius:8px;display:none}
+    #status.ok{background:rgba(105,240,174,.1);border:1px solid rgba(105,240,174,.25);color:#69f0ae;display:block}
+    #status.err{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.25);color:#ff6b6b;display:block}
+
+    /* Empty state */
+    #editor{display:none}
+    #empty-hint{text-align:center;padding:40px 0;color:#444;font-size:.9rem}
+
+    /* Cheats grid */
+    .cheats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+    .cheat-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+    .cheat-item label{font-size:.78rem;color:#aaa;cursor:pointer;flex:1}
+    .cheat-item input[type=checkbox]{accent-color:#ffd700;width:14px;height:14px;cursor:pointer}
+
+    /* Scrollbar */
+    ::-webkit-scrollbar{width:6px}
+    ::-webkit-scrollbar-track{background:#0d0d1a}
+    ::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html">← Back</a>
+  <h1>⚙ Save File Editor</h1>
+  <span class="badge">EBF4 &amp; EBF5</span>
+</div>
+
+<div class="wrap">
+
+  <!-- Drop zone -->
+  <div class="dropzone" id="dropzone">
+    <input type="file" id="file-input" accept=".meow"/>
+    <div class="dz-icon">📂</div>
+    <p>Drop your <span>.meow</span> file here, or click to browse</p>
+    <p style="margin-top:6px;font-size:.75rem;color:#555">EBF4backup.meow · EBF4_file1.meow · file1.meow · etc.</p>
+  </div>
+
+  <div id="empty-hint">Upload a .meow file above to start editing</div>
+  <div id="status"></div>
+
+  <div id="editor">
+    <div class="game-tabs">
+      <div style="font-size:.75rem;color:#555;align-self:center;margin-right:4px">Detected:</div>
+      <div class="tab-btn active" id="detected-label">—</div>
+    </div>
+
+    <!-- BASIC -->
+    <div class="section">
+      <div class="section-head open" onclick="toggle(this)">
+        <span>💰</span><h2>Basic Info</h2><span class="arrow">▶</span>
+      </div>
+      <div class="section-body show">
+        <div class="fields">
+          <div class="field"><label>Money</label><input type="number" id="f-money" min="0" max="999999999"/></div>
+          <div class="field"><label>SP</label><input type="number" id="f-sp" min="0"/></div>
+          <div class="field"><label>Max SP</label><input type="number" id="f-maxsp" min="0"/></div>
+          <div class="field"><label>Summon Power</label><input type="number" id="f-summonpower" min="0" step="0.01"/></div>
+          <div class="field"><label>Area</label><input type="number" id="f-area" min="0"/></div>
+          <div class="field"><label>New Game+ (questNo)</label><input type="number" id="f-questno" min="1" max="3"/></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLAYERS -->
+    <div class="section">
+      <div class="section-head open" onclick="toggle(this)">
+        <span>⚔️</span><h2>Characters</h2><span class="arrow">▶</span>
+      </div>
+      <div class="section-body show" id="player-section">
+        <div class="player-grid" id="player-grid"></div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="section">
+      <div class="section-head" onclick="toggle(this)">
+        <span>📊</span><h2>Game Stats</h2><span class="arrow">▶</span>
+      </div>
+      <div class="section-body">
+        <div class="fields">
+          <div class="field"><label>Chests Opened</label><input type="number" id="f-chests" min="0"/></div>
+          <div class="field"><label>Secrets Found</label><input type="number" id="f-secrets" min="0"/></div>
+          <div class="field"><label>Steps Walked</label><input type="number" id="f-steps"/></div>
+          <div class="field"><label>Foes Defeated</label><input type="number" id="f-foes" min="0"/></div>
+          <div class="field"><label>Players Wounded</label><input type="number" id="f-wounded" min="0"/></div>
+          <div class="field"><label>Max Damage</label><input type="number" id="f-maxdmg" min="0"/></div>
+          <div class="field"><label>Play Time (seconds)</label><input type="number" id="f-playtime" min="0"/></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EQUIPS -->
+    <div class="section">
+      <div class="section-head" onclick="toggle(this)">
+        <span>🛡️</span><h2>Equipment Levels</h2><span class="arrow">▶</span>
+      </div>
+      <div class="section-body">
+        <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-maxall" onclick="maxAll('equip')">⬆ Max All Equips (Lv5)</button>
+          <button class="btn btn-maxall" onclick="ownAll('equip')">✓ Own All Equips</button>
+        </div>
+        <div class="fields" id="equip-grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))"></div>
+      </div>
+    </div>
+
+    <!-- SPELLS -->
+    <div class="section">
+      <div class="section-head" onclick="toggle(this)">
+        <span>✨</span><h2>Spells / Skills</h2><span class="arrow">▶</span>
+      </div>
+      <div class="section-body">
+        <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-maxall" onclick="maxAll('spell')">⬆ Max All Spells (Lv5)</button>
+          <button class="btn btn-maxall" onclick="ownAll('spell')">✓ Own All Spells</button>
+        </div>
+        <div class="fields" id="spell-grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))"></div>
+      </div>
+    </div>
+
+    <!-- ITEMS -->
+    <div class="section">
+      <div class="section-head" onclick="toggle(this)">
+        <span>🎒</span><h2>Item Quantities</h2><span class="arrow">▶</span>
+      </div>
+      <div class="section-body">
+        <div style="margin-bottom:10px">
+          <button class="btn btn-maxall" onclick="maxItems()">⬆ Max All Items (x99)</button>
+        </div>
+        <div class="fields" id="item-grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
+      </div>
+    </div>
+
+    <!-- CHEATS -->
+    <div class="section">
+      <div class="section-head" onclick="toggle(this)">
+        <span>🔧</span><h2>Cheats / Challenges</h2><span class="arrow">▶</span>
+      </div>
+      <div class="section-body">
+        <div style="margin-bottom:10px;display:flex;gap:8px">
+          <button class="btn btn-maxall" onclick="toggleAllCheats(true)">✓ Enable All</button>
+          <button class="btn btn-reset" onclick="toggleAllCheats(false)">✗ Disable All</button>
+        </div>
+        <div class="cheats-grid" id="cheats-grid"></div>
+      </div>
+    </div>
+
+    <!-- EBF5 ONLY -->
+    <div class="section" id="ebf5-section" style="display:none">
+      <div class="section-head" onclick="toggle(this)">
+        <span>🌟</span><h2>EBF5 — Summons &amp; Extras</h2><span class="arrow">▶</span>
+      </div>
+      <div class="section-body">
+        <div class="fields">
+          <div class="field"><label>Foes Executed</label><input type="number" id="f-executed" min="0"/></div>
+          <div class="field"><label>Foes Spared</label><input type="number" id="f-spared" min="0"/></div>
+          <div class="field"><label>Battles w/ Counter</label><input type="number" id="f-counter" min="0"/></div>
+          <div class="field"><label>Battles w/ Resistance</label><input type="number" id="f-resistance" min="0"/></div>
+        </div>
+        <div style="margin-top:16px">
+          <button class="btn btn-maxall" onclick="ownAllSummons()">✓ Own All Summons</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      <button class="btn btn-save" onclick="downloadMeow()">💾 Download .meow</button>
+      <button class="btn btn-maxall" onclick="quickMax()">⚡ Quick Max (money+items+equips+spells)</button>
+      <button class="btn btn-reset" onclick="resetEditor()">✕ Close File</button>
+    </div>
+
+  </div><!-- /editor -->
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// EBF4 cheat labels
+const EBF4_CHEATS = [
+  "Super Effective","Feeble Foes","Summoner","Unlimited",
+  "Even Awards","Preemptive Strike","Learn All Skills","Extra Attacks",
+  "Auto Scan","Extra Foe Resistance","Bulky Foes","Evasive Foes",
+  "Offensive Foes","No Rare Food","Surprise Attack","No Grinding",
+  "No Revive Turn","No Foe HP Bars","Treasure Finder","Less MP"
+];
+// EBF5 cheat labels
+const EBF5_CHEATS = [
+  "Super Effective","Summoner","Unlimited","Feeble Foes","Blind Foes",
+  "Polite Foes","Cowardly Foes","Preemptive Strike","Instant Healing",
+  "Extra Attacks","No Auto Spells","Auto Scan","Cat Simulator","Silly NPCs",
+  "One HP","Extra Foe Resistance","Evasive Foes","Offensive Foes","Bulky Foes",
+  "Status Antibody","Combo Breaker","Counter Attacks","Surprise Attack",
+  "No Grinding","No Auto Revive","Less Player Resistance","No Revive Turn",
+  "Turn Time Limit","No Rare Food","No Foe HP Bars","Stunned Foes",
+  "Learn All Skills","Treasure Finder"
+];
+
+const EBF4_PLAYERS = ["Matt","Natalie","Lance","Anna"];
+const EBF5_PLAYERS = ["Matt","Natalie","Lance","Anna","NoLegs"];
+
+let saveData = null;
+let gameVersion = null; // 'ebf4' or 'ebf5'
+let fileName = '';
+
+// ═══════════════════════════════════════════════
+// File handling
+const dz = document.getElementById('dropzone');
+const fi = document.getElementById('file-input');
+
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); loadFile(e.dataTransfer.files[0]); });
+fi.addEventListener('change', e => loadFile(e.target.files[0]));
+
+function loadFile(file) {
+  if (!file) return;
+  fileName = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const b64 = e.target.result.trim();
+      const json = atob(b64);
+      saveData = JSON.parse(json);
+      detectVersion();
+      populateEditor();
+      document.getElementById('editor').style.display = 'block';
+      document.getElementById('empty-hint').style.display = 'none';
+      showStatus('✅ Loaded: ' + file.name, 'ok');
+    } catch(err) {
+      showStatus('❌ Failed to parse file: ' + err.message, 'err');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function detectVersion() {
+  // EBF5 has 5 players and unique fields
+  if (saveData.playerData && saveData.playerData.length === 5) {
+    gameVersion = 'ebf5';
+  } else if (saveData.medals !== undefined || (saveData.playerData && saveData.playerData.length === 4)) {
+    gameVersion = 'ebf4';
+  } else {
+    gameVersion = 'ebf4'; // fallback
+  }
+  document.getElementById('detected-label').textContent = gameVersion === 'ebf5' ? '⭐ EBF5' : '🗡️ EBF4';
+  document.getElementById('ebf5-section').style.display = gameVersion === 'ebf5' ? 'block' : 'none';
+}
+
+// ═══════════════════════════════════════════════
+// Populate fields
+function populateEditor() {
+  const d = saveData;
+
+  // Basic
+  setVal('f-money',    d.misc?.[2] ?? 0);
+  setVal('f-sp',       d.misc?.[0] ?? 0);
+  setVal('f-maxsp',    d.misc?.[1] ?? 0);
+  setVal('f-summonpower', d.misc?.[3] ?? 0);
+  setVal('f-area',     d.area ?? 0);
+  setVal('f-questno',  d.questNo ?? 1);
+
+  // Stats
+  setVal('f-chests',   d.gameStats?.[0] ?? 0);
+  setVal('f-secrets',  d.gameStats?.[1] ?? 0);
+  setVal('f-steps',    d.gameStats?.[2] ?? 0);
+  setVal('f-foes',     d.gameStats?.[3] ?? 0);
+  setVal('f-wounded',  d.gameStats?.[4] ?? 0);
+  setVal('f-maxdmg',   d.gameStats?.[5] ?? 0);
+  setVal('f-playtime', d.gameStats?.[6] ?? 0);
+
+  // EBF5 extras
+  if (gameVersion === 'ebf5') {
+    setVal('f-executed',   d.gameStats?.[7] ?? 0);
+    setVal('f-spared',     d.gameStats?.[8] ?? 0);
+    setVal('f-counter',    d.battlesWithCounter ?? 0);
+    setVal('f-resistance', d.battlesWithResistance ?? 0);
+  }
+
+  // Players
+  buildPlayers();
+
+  // Equips
+  buildArrayGrid('equip-grid', d.equipLevels, 'eq', 'Equip');
+
+  // Spells
+  buildArrayGrid('spell-grid', d.spellLevels, 'sp', 'Spell');
+
+  // Items
+  buildArrayGrid('item-grid', d.itemQuantities, 'it', 'Item');
+
+  // Cheats
+  buildCheats();
+}
+
+function buildPlayers() {
+  const grid = document.getElementById('player-grid');
+  grid.innerHTML = '';
+  const players = gameVersion === 'ebf5' ? EBF5_PLAYERS : EBF4_PLAYERS;
+  if (!saveData.playerData) return;
+  saveData.playerData.forEach((p, i) => {
+    const name = players[i] || ('Player ' + (i+1));
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    card.innerHTML = `<h3>${name}</h3>
+      <div class="fields">
+        <div class="field"><label>Level</label><input type="number" id="pl-${i}-0" value="${p[0]??0}" min="1" max="99"/></div>
+        <div class="field"><label>Limit</label><input type="number" id="pl-${i}-2" value="${p[2]??0}" min="0" max="100"/></div>
+        <div class="field"><label>EXP</label><input type="number" id="pl-${i}-5" value="${p[5]??0}" min="0"/></div>
+        <div class="field"><label>AP</label><input type="number" id="pl-${i}-6" value="${p[6]??0}" min="0"/></div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function buildArrayGrid(containerId, arr, prefix, label) {
+  const grid = document.getElementById(containerId);
+  grid.innerHTML = '';
+  if (!arr) return;
+  arr.forEach((v, i) => {
+    const f = document.createElement('div');
+    f.className = 'field';
+    f.innerHTML = `<label>${label} ${i}</label><input type="number" id="${prefix}-${i}" value="${v??0}" min="0"/>`;
+    grid.appendChild(f);
+  });
+}
+
+function buildCheats() {
+  const grid = document.getElementById('cheats-grid');
+  grid.innerHTML = '';
+  const labels = gameVersion === 'ebf5' ? EBF5_CHEATS : EBF4_CHEATS;
+  const cheats = saveData.cheats || [];
+  labels.forEach((label, i) => {
+    const item = document.createElement('div');
+    item.className = 'cheat-item';
+    item.innerHTML = `<input type="checkbox" id="ch-${i}" ${cheats[i] ? 'checked' : ''}/>
+      <label for="ch-${i}">${label}</label>`;
+    grid.appendChild(item);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// Collect & download
+function collectData() {
+  const d = saveData;
+
+  d.misc[2] = +getVal('f-money');
+  d.misc[0] = +getVal('f-sp');
+  d.misc[1] = +getVal('f-maxsp');
+  if (d.misc.length > 3) d.misc[3] = +getVal('f-summonpower');
+  d.area    = +getVal('f-area');
+  d.questNo = +getVal('f-questno');
+
+  d.gameStats[0] = +getVal('f-chests');
+  d.gameStats[1] = +getVal('f-secrets');
+  d.gameStats[2] = +getVal('f-steps');
+  d.gameStats[3] = +getVal('f-foes');
+  d.gameStats[4] = +getVal('f-wounded');
+  d.gameStats[5] = +getVal('f-maxdmg');
+  d.gameStats[6] = +getVal('f-playtime');
+
+  if (gameVersion === 'ebf5') {
+    d.gameStats[7] = +getVal('f-executed');
+    d.gameStats[8] = +getVal('f-spared');
+    d.battlesWithCounter    = +getVal('f-counter');
+    d.battlesWithResistance = +getVal('f-resistance');
+  }
+
+  // Players
+  if (d.playerData) {
+    d.playerData.forEach((p, i) => {
+      p[0] = +getVal(`pl-${i}-0`);
+      p[2] = +getVal(`pl-${i}-2`);
+      p[5] = +getVal(`pl-${i}-5`);
+      p[6] = +getVal(`pl-${i}-6`);
+    });
+  }
+
+  // Equips
+  if (d.equipLevels) d.equipLevels.forEach((_, i) => { d.equipLevels[i] = +getVal(`eq-${i}`); });
+
+  // Spells
+  if (d.spellLevels) d.spellLevels.forEach((_, i) => { d.spellLevels[i] = +getVal(`sp-${i}`); });
+
+  // Items
+  if (d.itemQuantities) d.itemQuantities.forEach((_, i) => { d.itemQuantities[i] = +getVal(`it-${i}`); });
+
+  // Cheats
+  const labels = gameVersion === 'ebf5' ? EBF5_CHEATS : EBF4_CHEATS;
+  if (!d.cheats) d.cheats = [];
+  labels.forEach((_, i) => { d.cheats[i] = document.getElementById(`ch-${i}`)?.checked || false; });
+
+  return d;
+}
+
+function downloadMeow() {
+  try {
+    const data = collectData();
+    const json = JSON.stringify(data);
+    const b64  = btoa(unescape(encodeURIComponent(json)));
+    const blob = new Blob([b64], { type: 'text/plain' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = fileName || 'edited.meow';
+    a.click();
+    URL.revokeObjectURL(url);
+    showStatus('✅ Downloaded: ' + (fileName || 'edited.meow'), 'ok');
+  } catch(err) {
+    showStatus('❌ Error: ' + err.message, 'err');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// Quick actions
+function maxAll(type) {
+  const prefix = type === 'equip' ? 'eq' : 'sp';
+  const arr    = type === 'equip' ? saveData.equipLevels : saveData.spellLevels;
+  if (!arr) return;
+  arr.forEach((_, i) => { const el = document.getElementById(`${prefix}-${i}`); if (el) el.value = 5; });
+}
+
+function ownAll(type) {
+  const arr = type === 'equip' ? saveData.equipOwnage : saveData.spellOwnage;
+  if (!arr) return;
+  for (let i = 0; i < arr.length; i++) arr[i] = true;
+  showStatus('✅ All ' + type + 's marked as owned (will apply on download)', 'ok');
+}
+
+function maxItems() {
+  if (!saveData.itemQuantities) return;
+  saveData.itemQuantities.forEach((_, i) => {
+    const el = document.getElementById(`it-${i}`);
+    if (el) el.value = 99;
+  });
+}
+
+function ownAllSummons() {
+  if (!saveData.ownedSummons) return;
+  // Mark all summon IDs 0-200 as owned
+  for (let i = 0; i < 200; i++) {
+    if (!saveData.ownedSummons.includes(i)) saveData.ownedSummons.push(i);
+  }
+  showStatus('✅ All summons owned (will apply on download)', 'ok');
+}
+
+function toggleAllCheats(val) {
+  const labels = gameVersion === 'ebf5' ? EBF5_CHEATS : EBF4_CHEATS;
+  labels.forEach((_, i) => {
+    const el = document.getElementById(`ch-${i}`);
+    if (el) el.checked = val;
+  });
+}
+
+function quickMax() {
+  setVal('f-money', 999999999);
+  maxItems();
+  maxAll('equip');
+  maxAll('spell');
+  if (saveData.equipOwnage) for (let i=0;i<saveData.equipOwnage.length;i++) saveData.equipOwnage[i]=true;
+  if (saveData.spellOwnage)  for (let i=0;i<saveData.spellOwnage.length;i++) saveData.spellOwnage[i]=true;
+  showStatus('⚡ Quick Max applied — click Download to save', 'ok');
+}
+
+function resetEditor() {
+  saveData = null; gameVersion = null; fileName = '';
+  document.getElementById('editor').style.display = 'none';
+  document.getElementById('empty-hint').style.display = 'block';
+  document.getElementById('status').className = '';
+  document.getElementById('status').style.display = 'none';
+  fi.value = '';
+}
+
+// ═══════════════════════════════════════════════
+// Helpers
+function toggle(head) {
+  head.classList.toggle('open');
+  const body = head.nextElementSibling;
+  body.classList.toggle('show');
+}
+
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.value = val;
+}
+
+function getVal(id) {
+  const el = document.getElementById(id);
+  return el ? el.value : 0;
+}
+
+function showStatus(msg, type) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = type;
+}
+</script>
+</body>
+</html>

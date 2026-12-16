@@ -1,7 +1,9 @@
 ebf4_src/
 ebf5_src/
+bh_src/
 ffdec/
 *.zip
 *.map
 ruffle/*.map
 ruffle/*.js.map
+saves/
