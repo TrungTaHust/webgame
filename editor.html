@@ -210,6 +210,7 @@
     <div class="actions">
       <button class="btn btn-save" onclick="downloadMeow()">&#128190; Download .meow</button>
       <button class="btn btn-maxall" onclick="quickMax()">&#9889; Quick Max (money+items+equips+spells)</button>
+      <button class="btn btn-save" style="background:linear-gradient(135deg,#ff6b6b,#ff4500)" onclick="quickPower()">&#128293; Max Power (bonuses+SP+summons)</button>
       <button class="btn btn-reset" onclick="resetEditor()">&#10005; Close File</button>
     </div>
 
@@ -337,15 +338,24 @@ function buildPlayers() {
   if (!saveData.playerData) return;
   saveData.playerData.forEach(function(p, i) {
     var name = players[i] || ('Player ' + (i+1));
+    var b = (p[1] && p[1].length) ? p[1] : [100,100,100,100,100,100,100,100];
+    var bn = ['HP','Atk','Mag','Acc','Def','MDef','Eva','MP'];
+    var bonusHtml = '';
+    for (var k = 0; k < 8; k++) {
+      bonusHtml += '<div class="field"><label>Bonus ' + bn[k] + ' %</label>' +
+        '<input type="number" id="plb-' + i + '-' + k + '" value="' + val(b,k,100) + '" min="1"/></div>';
+    }
     var card = document.createElement('div');
     card.className = 'player-card';
     card.innerHTML = '<h3>' + name + '</h3>' +
       '<div class="fields">' +
-      '<div class="field"><label>Level</label><input type="number" id="pl-' + i + '-0" value="' + val(p,0,0) + '" min="1" max="99"/></div>' +
+      '<div class="field"><label>Level</label><input type="number" id="pl-' + i + '-0" value="' + val(p,0,0) + '" min="1" max="150"/></div>' +
       '<div class="field"><label>Limit</label><input type="number" id="pl-' + i + '-2" value="' + val(p,2,0) + '" min="0" max="100"/></div>' +
       '<div class="field"><label>EXP</label><input type="number" id="pl-' + i + '-5" value="' + val(p,5,0) + '" min="0"/></div>' +
       '<div class="field"><label>AP</label><input type="number" id="pl-' + i + '-6" value="' + val(p,6,0) + '" min="0"/></div>' +
-      '</div>';
+      '</div>' +
+      '<div style="font-size:.65rem;color:#555;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.5px">Permanent stat bonuses (100 = normal)</div>' +
+      '<div class="fields">' + bonusHtml + '</div>';
     grid.appendChild(card);
   });
 }
@@ -410,6 +420,11 @@ function collectData() {
       p[2] = +getVal('pl-' + i + '-2');
       p[5] = +getVal('pl-' + i + '-5');
       p[6] = +getVal('pl-' + i + '-6');
+      var arr = [];
+      for (var k = 0; k < 8; k++) {
+        arr.push(+getVal('plb-' + i + '-' + k));
+      }
+      p[1] = arr;
     });
   }
 
@@ -494,6 +509,24 @@ function quickMax() {
   if (saveData.equipOwnage) for (var i=0;i<saveData.equipOwnage.length;i++) saveData.equipOwnage[i]=true;
   if (saveData.spellOwnage)  for (var j=0;j<saveData.spellOwnage.length;j++) saveData.spellOwnage[j]=true;
   showStatus('Quick Max applied - click Download to save', 'ok');
+}
+
+function quickPower() {
+  if (saveData.playerData) {
+    saveData.playerData.forEach(function(p, i) {
+      setVal('pl-' + i + '-2', 100);
+      for (var k = 0; k < 8; k++) {
+        setVal('plb-' + i + '-' + k, 999);
+      }
+    });
+  }
+  setVal('f-sp', 999);
+  setVal('f-maxsp', 999);
+  setVal('f-summonpower', 100000);
+  if (gameVersion === 'ebf5' && saveData.cardQuantities) {
+    for (var c = 0; c < saveData.cardQuantities.length; c++) saveData.cardQuantities[c] = 99;
+  }
+  showStatus('Max Power applied (bonuses x9.9, SP, summons, cards) - click Download to save', 'ok');
 }
 
 function resetEditor() {

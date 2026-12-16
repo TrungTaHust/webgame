@@ -252,4 +252,21 @@ VIỆC CÒN LẠI (theo ưu tiên)
    trang hiển thị code thô khi chưa upload file. Bản sạch là 23.2KB, đúng 1 cặp thẻ
    script/body/html. Nếu live vẫn trả về bản lỗi, vào tab Actions bấm "Run workflow"
    deploy lại rồi Ctrl+F5.
+
+5. STATS NHÂN VẬT (EBF4/EBF5) — đã nghiên cứu và bổ sung editor:
+   Công thức Target.getStat: raw × growth^level × bonus/100 × (100+Σequip)/100 × buffs/100.
+   - Level do save playerData[i][0] quyết định (game replay levelUp khi load; EXP chỉ
+     hiển thị). Không bị chặn khi load; ngưỡng an toàn ~100-150.
+   - playerData[i][1] = mảng 8 bonus % thứ tự Buff.BUFFS
+     [HP,Atk,MagAtk,Acc,Def,MagDef,Evade,MP]; 100=neutral; không bị clamp khi load;
+     set 999 = ×9.9 vĩnh viễn.
+   - equipLevels: tối đa 5 (flair 3); >5 fallback về entry[0] (tệ nhất). Cần
+     equipOwnage=true và playerData[i][3] chứa equip ID đang mặc.
+   - misc[3] summonPower: save value ghi đè khi load.
+   - cheats mạnh: oneHP (foe HP=1), feebleFoes (foe HP×0.75); giữ false:
+     bulkyFoes/offensiveFoes/lessPlayerResistance/alwaysScaleFoes/altEquipStats.
+   - Editor đã thêm: 8 ô bonus mỗi nhân vật (plb-i-k), nút "Max Power" (bonus 999,
+     limit 100, SP/maxSP 999, summonPower 100000, EBF5: cardQuantities=99).
+   Lưu ý EBF4: playerData theo thứ tự party (không phải cố định 4 nhân vật) —
+   editor đọc/ghi theo đúng hàng trong save nên vẫn an toàn.
 ================================================================================
