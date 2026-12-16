@@ -247,6 +247,16 @@ VIỆC CÒN LẠI (theo ưu tiên)
 
 3. Có thể thêm mod cho EBF3/4/5 tương tự EBF2 nếu cần
 
+3b. FIX ĐƠ TRẬN CUỐI GODCAT (EBF5) — đã vá trong SWF deploy:
+   Nguyên nhân: khi hạ Godcat, completeGame() chạy trackStats() bắn hàng trăm
+   Playtomic.Log.LevelAverageMetric (245 equip + 194 spell) và mỗi Medals.unlock
+   gọi Main.sendMessage("unlockMedal") + API.unlockMedal (Newgrounds) — cục network
+   analytics dồn đúng lúc chuyển cutscene khiến Ruffle/WebAssembly đơ.
+   Patch: SaveData.as trackStats → rỗng; Medals.as bỏ 2 dòng sendMessage/API
+   unlockMedal (cả resendMedal). Đã verify trong SWF: 0 ref Playtomic.Log trong
+   SaveData, 0 ref medal-call trong Medals. EBF4 không cần (trackStats rỗng sẵn,
+   unlockMedal đã là no-op từ patch AIR).
+
 4. editor.html đã viết lại sạch hoàn chỉnh (commit 96dfd3f) sau khi phát hiện file cũ
    bị lỗi cấu trúc: đuôi script cũ sót sau </html> (2 thẻ </script>, ~34.6KB) khiến
    trang hiển thị code thô khi chưa upload file. Bản sạch là 23.2KB, đúng 1 cặp thẻ
