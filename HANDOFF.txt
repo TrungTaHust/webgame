@@ -267,6 +267,10 @@ VIỆC CÒN LẠI (theo ưu tiên)
      bulkyFoes/offensiveFoes/lessPlayerResistance/alwaysScaleFoes/altEquipStats.
    - Editor đã thêm: 8 ô bonus mỗi nhân vật (plb-i-k), nút "Max Power" (bonus 999,
      limit 100, SP/maxSP 999, summonPower 100000, EBF5: cardQuantities=99).
+   - Giới hạn bonus: KHÔNG có clamp phía game; chỉ cần tổng multiplier cuối giữ
+     attack/HP dưới int32 (~2.1e9) vì sendHit trả int (nếu vượt sẽ hiện damage âm).
+     Level thấp có thể dùng bonus ~100000; level ~100 dùng ~10000; level ~150 giữ
+     999-2000. HP bonus vài nghìn đã bất tử.
    Lưu ý EBF4: playerData theo thứ tự party (không phải cố định 4 nhân vật) —
    editor đọc/ghi theo đúng hàng trong save nên vẫn an toàn.
 ================================================================================

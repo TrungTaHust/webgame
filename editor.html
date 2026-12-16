@@ -354,7 +354,7 @@ function buildPlayers() {
       '<div class="field"><label>EXP</label><input type="number" id="pl-' + i + '-5" value="' + val(p,5,0) + '" min="0"/></div>' +
       '<div class="field"><label>AP</label><input type="number" id="pl-' + i + '-6" value="' + val(p,6,0) + '" min="0"/></div>' +
       '</div>' +
-      '<div style="font-size:.65rem;color:#555;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.5px">Permanent stat bonuses (100 = normal)</div>' +
+      '<div style="font-size:.65rem;color:#555;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.5px">Permanent stat bonuses (100 = normal, max safe ~10000; higher may glitch damage display)</div>' +
       '<div class="fields">' + bonusHtml + '</div>';
     grid.appendChild(card);
   });
