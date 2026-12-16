@@ -1,6 +1,7 @@
 ================================================================================
   EPIC BATTLE FANTASY WEB PROJECT — HANDOFF NOTES
   Dành cho AI tiếp theo đọc và tiếp tục công việc
+  Cập nhật lần cuối: 2026-11-26
 ================================================================================
 
 --------------------------------------------------------------------------------
@@ -9,6 +10,7 @@ MỤC TIÊU DỰ ÁN
 Tạo trang web chơi Flash game series Epic Battle Fantasy của Matt Roszak,
 chạy trên mọi trình duyệt kể cả iOS/Android, host miễn phí trên GitHub Pages.
 URL: https://TrungTaHust.github.io/webgame/
+Repo: https://github.com/TrungTaHust/webgame
 
 --------------------------------------------------------------------------------
 CẤU TRÚC THƯ MỤC
@@ -16,9 +18,12 @@ CẤU TRÚC THƯ MỤC
 c:\Users\123\Desktop\webgame\
 ├── index.html          — Trang chủ (3 section: Main Series, Collection, Mods)
 ├── player.html         — Trang chơi game dùng Ruffle emulator
+├── editor.html         — Save Editor (.meow) cho EBF4 và EBF5
+├── gamedata.json       — Tên item/equip/spell của EBF4+EBF5 (dùng cho editor)
 ├── test.html           — File test Ruffle (có thể xóa)
 ├── vercel.json         — Config cũ cho Vercel (không dùng nữa)
 ├── HANDOFF.txt         — File này
+├── .gitignore          — Loại trừ: ebf*_src/, bh_src/, ffdec/, saves/, *.zip
 ├── .github/workflows/deploy.yml — GitHub Actions deploy lên GitHub Pages
 ├── game/               — Tất cả file .swf
 │   ├── Epic Battle Fantasy.swf          (40 MB)  EBF1 ✅
@@ -37,15 +42,27 @@ c:\Users\123\Desktop\webgame\
 │   ├── Monster Book.swf                 (20 MB)  ✅
 │   ├── Sketchbook.swf                   (28 MB)  ✅
 │   └── The Kitten Game.swf              (26 MB)  ✅
-├── ruffle/             — Ruffle self-hosted (nightly 2025-11-25), dùng local
-│   ├── ruffle.js
+├── assets/             — Asset ảnh export từ từng game (local only, không push)
+│   ├── ebf1/           (128 files, 11 MB)
+│   ├── ebf2/           (130 files, 16 MB)
+│   ├── ebf3/           (213 files, 27 MB)
+│   ├── ebf4/           (443 files, 69 MB)
+│   └── ebf5/           (495 files, 93 MB)
+├── ruffle/             — Ruffle self-hosted (nightly 2025-11-25)
+│   ├── ruffle.js       — Script chính (tự fallback từ CDN unpkg)
 │   ├── *.wasm
 │   └── core.ruffle.*.js
-├── ffdec/              — JPEXS Free Flash Decompiler v26.5.0
-│   └── ffdec-cli.exe   — CLI tool để export/import scripts
-├── ebf2_src/           — Source AS export từ EBF2 (dùng để mod)
-├── ebf4_src/           — Source AS export từ EBF4 (dùng để debug)
-└── ebf5_src/           — Source AS export từ EBF5 (dùng để debug)
+├── ffdec/              — JPEXS Free Flash Decompiler v26.5.0 (local only)
+│   └── ffdec-cli.exe
+├── ebf2_src/           — Source AS export từ EBF2 (local only)
+├── ebf4_src/           — Source AS export từ EBF4 (local only)
+├── ebf5_src/           — Source AS export từ EBF5 (local only)
+├── bh_src/             — Source AS export từ Bullet Heaven (local only)
+└── saves/              — File .meow save mẫu (local only, không push)
+    ├── ebf4/           — EBF4_file1.meow … EBF4_medals.meow
+    ├── ebf4_decoded/   — JSON đã decode từ EBF4
+    ├── ebf5/           — file1.meow … medals.meow
+    └── ebf5_decoded/   — JSON đã decode từ EBF5
 
 --------------------------------------------------------------------------------
 TÌNH TRẠNG CÁC GAME
@@ -59,7 +76,7 @@ TÌNH TRẠNG CÁC GAME
   Cat Cafe, Mecha Dress Up Game, Monster Book, Sketchbook, The Kitten Game
 
 ❌ KHÔNG HOẠT ĐỘNG:
-- EBF Collection.swf — AIR build, chưa patch
+- EBF Collection.swf — AIR build, chưa patch, không hiển thị trên trang chủ
 
 --------------------------------------------------------------------------------
 THÔNG TIN KỸ THUẬT RUFFLE
@@ -67,7 +84,7 @@ THÔNG TIN KỸ THUẬT RUFFLE
 
 Khởi tạo đúng (self-hosted):
   window.RufflePlayer = window.RufflePlayer || {};   // PHẢI đặt TRƯỚC script
-  <script src="ruffle/ruffle.js"></script>
+  <script src="ruffle/ruffle.js"></script>           // CDN fallback tự động
 
   window.addEventListener('DOMContentLoaded', () => {
     const ruffle = window.RufflePlayer.newest();
@@ -79,36 +96,46 @@ Khởi tạo đúng (self-hosted):
 Deploy: GitHub Pages qua GitHub Actions (checkout với lfs: true)
 LFS: tất cả *.swf và *.wasm được track bằng Git LFS
 
+player.html hiện dùng CDN unpkg làm primary (tự load), fallback về ruffle/ruffle.js
+nếu CDN fail. CDN hoạt động trên GitHub Pages, local dùng self-hosted.
+
 KHÔNG dùng:
 - customElements.whenDefined('ruffle-player') — không hoạt động với bản này
-- CDN unpkg khi test local (file:// bị block)
 - data: ArrayBuffer khi pass vào player.ruffle().load() — gây lỗi Invalid SWF
+- XHR để fetch SWF rồi mới load — gây "Unable to lock Ruffle core"
+Phải dùng: player.ruffle().load({ url: game.path, ... }) trực tiếp
+
+Download progress: dùng XHR song song chỉ để hiển thị %, không block Ruffle
 
 --------------------------------------------------------------------------------
 THÔNG TIN PATCH SWF
 --------------------------------------------------------------------------------
 
-TOOL: JPEXS Free Flash Decompiler v26.5.0
+TOOL: JPEXS Free Flash Decompiler v26.5.0 tại webgame/ffdec/ffdec-cli.exe
   Export: ffdec-cli.exe -export script <outDir> <swf>
   Import: ffdec-cli.exe -importScript <swf> <swf> <patchDir>
-  Lưu ý: patchDir phải có đúng cấu trúc thư mục giống export
+  Lưu ý: patchDir phải có ĐÚNG cấu trúc thư mục giống export
   Ví dụ: patchDir/DefineButton2_2556/BUTTONCONDACTION on(release).as
 
-PATCH EBF4:
+PATCH EBF4 (đã làm):
   - AppFeatures.as: xóa AIR API (NativeApplication, Screen, flash.filesystem)
-    stub save/load → no-op (game dùng SharedObject qua SaveData)
+    stub save/load → no-op, game tự dùng SharedObject qua SaveData
   - Backgrounds.as: thay nativeWindow.bounds → stage.stageWidth/Height
 
-PATCH EBF5:
+PATCH EBF5 (đã làm):
   - Options.as: enableSols=false→true, applicationFeatures=true→false
   - Links.as: siteLock() → luôn return true (bỏ check domain)
 
-PATCH EBF2 MOD:
-  - DefineButton2_2556: confirm button → apply tất cả bonus thay vì 1
-  - DefineSprite_2593/frame_1/DoAction.as: loop unlock toàn bộ skill
+PATCH EBF2 MOD (đã làm):
+  - DefineButton2_2556/BUTTONCONDACTION on(release).as: confirm button
+    → apply TẤT CẢ bonus (P1atkB, P1defB, P1matkB, P1mdefB + P2) thay vì 1
+  - DefineSprite_2593/frame_1/DoAction.as: thêm loop unlock toàn bộ skill
 
-PATCH BULLET HEAVEN MOD:
-  - [xem mục Mods bên dưới]
+PATCH BULLET HEAVEN MOD (đã làm):
+  - players/Player.as: thêm shieldToggle/buffToggle boolean
+    J (keyCode 74): toggle shield (phản đạn) ON/OFF vô hạn
+    K (keyCode 75): toggle sword/buff (tăng damage) ON/OFF vô hạn
+    Sửa shieldBounce() và move() để không countdown khi toggle=true
 
 --------------------------------------------------------------------------------
 DANH SÁCH MODS
@@ -117,21 +144,82 @@ DANH SÁCH MODS
 MOD 1 — Epic Battle Fantasy 2 Mod
   File: game/Epic Battle Fantasy 2 Mod.swf
   Thay đổi:
-    - Màn upgrade sau stage: bấm OK sẽ apply TẤT CẢ 4 bonus thay vì 1
+    - Màn upgrade sau stage: bấm OK apply TẤT CẢ 4 bonus
       (P1: attack+defence+magic+mdefence, P2: magic+defence+mdefence)
-    - Toàn bộ skill của P1 và P2 được unlock trước khi menu hiện
-  Patch files:
-    - DefineButton2_2556/BUTTONCONDACTION on(release).as (confirm button)
-    - DefineSprite_2593/frame_1/DoAction.as (frame init upgrade menu)
+    - Toàn bộ skill P1+P2 được unlock ngay khi vào màn upgrade
+  Source: ebf2_src/ (đã export, có thể dùng để mod thêm)
 
 MOD 2 — Bullet Heaven Mod
   File: game/Bullet Heaven Mod.swf
   Thay đổi:
-    - J: toggle shield (bonus phản đạn, không bảo vệ khi va mob) ON/OFF
-    - K: toggle sword (bonus tăng sát thương) ON/OFF
-    - Cả 2 không giới hạn thời gian
-  Patch files:
-    - [cần xác định sau khi export source]
+    - J: toggle shield (phản đạn, không block mob damage) ON/OFF vô hạn
+    - K: toggle sword buff (tăng damage) ON/OFF vô hạn
+  Source: bh_src/ (đã export)
+
+TOOL — Save Editor
+  File: editor.html
+  Chức năng:
+    - Upload file .meow → tự detect EBF4/EBF5
+    - Hiển thị và chỉnh sửa: money, SP, area, questNo, nhân vật (level/EXP/AP),
+      equipment levels, spell levels, item quantities, cheats, game stats
+    - Hiển thị TÊN thật của item/equip/spell (load từ gamedata.json)
+    - Quick Max: money + items + equips + spells
+    - Download lại file .meow đã chỉnh sửa
+  Dữ liệu tên: gamedata.json (16 KB)
+    - EBF4: 127 items, 199 equips, 200 spells
+    - EBF5: 170 items, 245 equips, 298 spells
+    - Extract từ source code (Items.as, Equips.as, Spells.as + text/english/*.as)
+
+--------------------------------------------------------------------------------
+CƠ CHẾ SAVE/BACKUP (.meow files)
+--------------------------------------------------------------------------------
+
+Format: Base64(JSON.stringify(saveData))
+  Decode: atob(content) → JSON.parse()
+  Encode lại: btoa(unescape(encodeURIComponent(JSON.stringify(data))))
+
+EBF4 key fields trong save JSON:
+  misc[0]=SP, misc[1]=maxSP, misc[2]=money, misc[3]=summonPower
+  playerData[i] = [level, buffs, limit, equips, skills, EXP, AP, limitSkills]
+  equipLevels[], equipOwnage[], spellLevels[], spellOwnage[], itemQuantities[]
+  gameStats = [chests, secrets, steps, foes, wounded, maxDmg, playTime]
+  cheats[] = array of booleans (20 cheats)
+  area, questNo, party, npcFlags, eventData, mapData, textFlags, scans
+
+EBF5 key fields (tương tự + thêm):
+  playerData[4] = NoLegs (5 characters total)
+  gameStats thêm [7]=foesExecuted, [8]=foesSpared
+  battlesWithCounter, battlesWithResistance
+  ownedSummons[], equippedSummons[], summonInfo[], recentSummons[]
+  shipping[] = 6 relationship scores
+  cheats[] = 33 cheats (nhiều hơn EBF4)
+  cards[], equipSets[], markerData[], limitsList[], consoles[], books[]
+
+SharedObject keys:
+  EBF4: "EBF4file1"…"EBF4file7", "EBF4autosave", "EBF4misc", "EBF4options"
+  EBF5: "EBF5file1"…"EBF5file7", "EBF5autosave", "EBF5misc", "EBF5options"
+
+Backup trong game: nút "Backup" → FileReference.save() → tải về .meow
+Load từ file: FileReference.browse() → chọn .meow → load vào autosave slot
+
+--------------------------------------------------------------------------------
+THÔNG TIN KỸ THUẬT PATCH SWF (Mở rộng)
+--------------------------------------------------------------------------------
+
+EBF5 save flow (web, đã patch):
+  enableSols=true → tất cả save dùng SharedObject
+  applicationFeatures=false → bỏ hoàn toàn AIR wrapper
+  siteLock() return true → chạy trên mọi domain
+
+EBF4 save flow (web, đã patch):
+  AppFeatures toàn bộ → no-op stubs
+  enableSols được set true khi game detect wrapper fail
+  (errorCount > 1 → messagesEnabled=false, enableSols=true)
+
+Lưu ý khi patch:
+  - JPEXS cần đúng thư mục structure khi import, không phải chỉ file
+  - Verify sau khi patch: export lại rồi kiểm tra nội dung
+  - File size thay đổi vài trăm bytes là bình thường khi patch thành công
 
 --------------------------------------------------------------------------------
 STEAM LIBRARY (nguồn file gốc)
@@ -141,11 +229,19 @@ D:\SteamLibrary\steamapps\common\
   Epic Battle Fantasy 4\Epic Battle Fantasy 4.swf
   Epic Battle Fantasy 5\Epic Battle Fantasy 5.swf
   Epic Battle Fantasy Collection\EBF Collection.swf
-  Epic Battle Fantasy Collection\Games\*.swf  ← nguồn các game nhỏ
+  Epic Battle Fantasy Collection\Games\*.swf  ← nguồn 8 game nhỏ
 
 --------------------------------------------------------------------------------
-VIỆC CÒN LẠI
+VIỆC CÒN LẠI (theo ưu tiên)
 --------------------------------------------------------------------------------
-1. Bullet Heaven Mod — đang làm
-2. EBF Collection (AIR) — chưa patch, thấp ưu tiên
+1. editor.html — hiển thị tên item/equip/spell chưa hoàn chỉnh
+   Cần: sau khi load gamedata.json, cập nhật buildArrayGrid() để dùng tên
+   thay vì "Item 0", "Equip 1"... Đã có GAMEDATA và getNames() trong editor.html
+   nhưng buildArrayGrid() chưa được cập nhật để dùng tên
+
+2. EBF Collection.swf (AIR) — chưa patch, thấp ưu tiên
+   Lỗi: NativeApplication, HTMLLoader (tương tự EBF4/5)
+   Cách fix: tương tự patch EBF4 (export source, stub AIR class)
+
+3. Có thể thêm mod cho EBF3/4/5 tương tự EBF2 nếu cần
 ================================================================================
